@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Health Surveillance System Prototype</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+<!-- Login Simulation -->
+<div id="loginScreen" class="flex flex-col items-center justify-center h-screen bg-blue-700 text-white">
+  <h1 class="text-3xl font-bold mb-4">Smart Health System</h1>
+  <p class="mb-6">Select your role to continue:</p>
+  <div class="space-x-4">
+    <button onclick="login('worker')" class="bg-white text-blue-700 px-6 py-2 rounded hover:bg-gray-200">Health Worker</button>
+    <button onclick="login('official')" class="bg-white text-blue-700 px-6 py-2 rounded hover:bg-gray-200">District Official</button>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="app" class="hidden">
+
+  <!-- Header -->
+  <header class="bg-blue-700 text-white p-5">
+    <h1 class="text-2xl font-bold text-center">Smart Health Monitoring & Early Warning System</h1>
+    <p class="text-center">Interactive Prototype - Role: <span id="userRole"></span></p>
+  </header>
+
+  <!-- Navigation -->
+  <nav class="bg-white shadow p-3 flex justify-center space-x-6">
+    <a href="#data" class="text-blue-600 hover:underline">Data Collection</a>
+    <a href="#alerts" class="text-blue-600 hover:underline">Alerts</a>
+    <a href="#dashboard" class="text-blue-600 hover:underline">Dashboard</a>
+    <a href="#water" class="text-blue-600 hover:underline">Water Monitoring</a>
+  </nav>
+
+  <!-- Data Collection -->
+  <section id="data" class="max-w-5xl mx-auto bg-white shadow rounded-lg p-6 mt-6">
+    <h2 class="text-xl font-bold mb-4">Community Health Data Collection</h2>
+    <form id="reportForm" class="space-y-4">
+      <div>
+        <label class="block font-medium">Patient Name</label>
+        <input type="text" id="name" required class="w-full p-2 border rounded" placeholder="Enter name">
+      </div>
+      <div>
+        <label class="block font-medium">Symptoms</label>
+        <select id="symptom" class="w-full p-2 border rounded">
+          <option>Diarrhea</option>
+          <option>Fever</option>
+          <option>Stomach Pain</option>
+          <option>Vomiting</option>
+        </select>
+      </div>
+      <div>
+        <label class="block font-medium">Location</label>
+        <input type="text" id="location" required class="w-full p-2 border rounded" placeholder="Village/Area">
+      </div>
+      <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Submit Report</button>
+    </form>
+  </section>
+
+  <!-- Alerts -->
+  <section id="alerts" class="max-w-5xl mx-auto bg-white shadow rounded-lg p-6 mt-6">
+    <h2 class="text-xl font-bold mb-4">Real-Time Alerts</h2>
+    <div id="alertBox" class="space-y-3">
+      <p class="text-gray-500">No alerts yet.</p>
+    </div>
+  </section>
+
+  <!-- Dashboard -->
+  <section id="dashboard" class="max-w-5xl mx-auto bg-white shadow rounded-lg p-6 mt-6">
+    <h2 class="text-xl font-bold mb-4">Health Dashboard</h2>
+    <div class="grid grid-cols-3 gap-6 text-center">
+      <div class="bg-blue-100 p-4 rounded">
+        <h3 class="font-bold">Reports Today</h3>
+        <p id="reportCount" class="text-2xl">0</p>
+      </div>
+      <div class="bg-red-100 p-4 rounded">
+        <h3 class="font-bold">Active Alerts</h3>
+        <p id="alertCount" class="text-2xl">0</p>
+      </div>
+      <div class="bg-green-100 p-4 rounded">
+        <h3 class="font-bold">Villages Safe</h3>
+        <p id="safeCount" class="text-2xl">0</p>
+      </div>
+    </div>
+    <div class="mt-6">
+      <h3 class="font-bold">Reports Log</h3>
+      <ul id="reportLog" class="list-disc pl-6 mt-2 text-sm text-gray-700"></ul>
+    </div>
+  </section>
+
+  <!-- Water Monitoring -->
+  <section id="water" class="max-w-5xl mx-auto bg-white shadow rounded-lg p-6 mt-6 mb-10">
+    <h2 class="text-xl font-bold mb-4">Water Quality Monitoring</h2>
+    <button onclick="simulateWaterData()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 mb-4">Simulate Water Test</button>
+    <table class="w-full border">
+      <thead>
+        <tr class="bg-gray-200">
+          <th class="p-2 border">Village</th>
+          <th class="p-2 border">pH</th>
+          <th class="p-2 border">Turbidity</th>
+          <th class="p-2 border">Bacteria</th>
+          <th class="p-2 border">Status</th>
+        </tr>
+      </thead>
+      <tbody id="waterTable"></tbody>
+    </table>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-blue-700 text-white p-4 text-center">
+    <p>Interactive Prototype | Smart Health Project 2025</p>
+  </footer>
+
+</div>
+
+<script>
+  // User Role Simulation
+  let role = "";
+  function login(selectedRole){
+    role = selectedRole;
+    document.getElementById("loginScreen").classList.add("hidden");
+    document.getElementById("app").classList.remove("hidden");
+    document.getElementById("userRole").innerText = role === "worker" ? "Health Worker" : "District Official";
+    if(role === "official"){
+      document.getElementById("data").style.display = "none"; // Officials cannot submit reports
+    }
+  }
+
+  // Fake Data Storage
+  let reports = [];
+  let alerts = [];
+  let safeVillages = new Set();
+
+  // Health Report Submission
+  document.getElementById("reportForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    const name = document.getElementById("name").value;
+    const symptom = document.getElementById("symptom").value;
+    const location = document.getElementById("location").value;
+
+    reports.push({ name, symptom, location });
+    safeVillages.add(location);
+
+    // Add to report log
+    document.getElementById("reportLog").innerHTML += `<li>${name} reported ${symptom} at ${location}</li>`;
+
+    // Update dashboard counts
+    document.getElementById("reportCount").innerText = reports.length;
+    document.getElementById("safeCount").innerText = safeVillages.size;
+
+    // Simple outbreak detection rule
+    const sameReports = reports.filter(r => r.symptom === symptom && r.location === location);
+    if(sameReports.length >= 3){
+      const alertMsg = `🚨 Outbreak risk: ${symptom} in ${location}`;
+      if(!alerts.includes(alertMsg)){
+        alerts.push(alertMsg);
+      }
+    }
+    updateAlerts();
+
+    // Reset form
+    e.target.reset();
+  });
+
+  function updateAlerts(){
+    const alertBox = document.getElementById("alertBox");
+    alertBox.innerHTML = "";
+    if(alerts.length === 0){
+      alertBox.innerHTML = `<p class="text-gray-500">No alerts yet.</p>`;
+    } else {
+      alerts.forEach(a => {
+        alertBox.innerHTML += `<div class="p-3 bg-red-100 border-l-4 border-red-600">${a}</div>`;
+      });
+    }
+    document.getElementById("alertCount").innerText = alerts.length;
+  }
+
+  // Water Data Simulation
+  function simulateWaterData(){
+    const villages = ["Village A", "Village B", "Village C"];
+    const table = document.getElementById("waterTable");
+    table.innerHTML = "";
+    villages.forEach(v => {
+      const pH = (Math.random()*2 + 6).toFixed(1); // 6-8
+      const turbidity = Math.random() > 0.7 ? "High" : "Normal";
+      const bacteria = Math.random() > 0.6 ? "Detected" : "Not Detected";
+      let status = "Safe";
+      let statusClass = "text-green-600";
+      if(turbidity==="High" || bacteria==="Detected"){
+        status = "Unsafe";
+        statusClass = "text-red-600";
+        const alertMsg = `⚠️ Unsafe water detected in ${v}`;
+        if(!alerts.includes(alertMsg)){
+          alerts.push(alertMsg);
+        }
+        updateAlerts();
+      }
+      table.innerHTML += `
+        <tr>
+          <td class="p-2 border">${v}</td>
+          <td class="p-2 border">${pH}</td>
+          <td class="p-2 border">${turbidity}</td>
+          <td class="p-2 border">${bacteria}</td>
+          <td class="p-2 border ${statusClass} font-bold">${status}</td>
+        </tr>
+      `;
+    });
+  }
+</script>
+
+</body>
+</html>
